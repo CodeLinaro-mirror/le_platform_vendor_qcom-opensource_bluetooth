@@ -120,6 +120,10 @@ public class L2capCocServer extends L2capCocBase {
         if (DBG) Log.d(TAG, "Starting L2CAP CoC server on configured PSM: " + config.getPsm());
         
         try {
+            // Apply the configured LE CoC MPS before listening so that the server
+            // socket and the connections it accepts use it.
+            applyLeCocMps();
+
             // Create insecure L2CAP server socket (no authentication/encryption)
             // Note: Android API auto-assigns PSM, cannot specify custom PSM
             serverSocket = bluetoothAdapter.listenUsingInsecureL2capChannel();

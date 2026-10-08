@@ -5,8 +5,10 @@
 
 package org.codeaurora.bluetooth.bttestapp.lecoc;
 
+import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothSocket;
+import android.bluetooth.BluetoothStatusCodes;
 import android.content.Context;
 import android.util.Log;
 
@@ -67,6 +69,49 @@ public abstract class L2capCocBase {
      */
     public boolean isConnected() {
         return isConnected.get() && socket != null && socket.isConnected();
+    }
+    
+    /**
+     * Apply the configured local LE CoC MPS to the Bluetooth stack.
+     * Must be called before creating or listening on the LE CoC socket, since the
+     * stack applies the value only to sockets created after this call.
+     * Failures are reported but do not block the connection; the stack then uses
+     * its default MPS.
+     */
+    protected void applyLeCocMps() {
+        BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
+        if (adapter == null) {
+            Log.w(TAG, "Cannot set LE CoC MPS - no Bluetooth adapter");
+            return;
+        }
+        int mps = config.getLeCocMps();
+        try {
+            int status = adapter.setLeCocMps(mps);
+            String mpsStr = (mps == 0) ? "stack default" : String.valueOf(mps);
+            if (status == BluetoothStatusCodes.SUCCESS) {
+                if (DBG) Log.d(TAG, "LE CoC MPS set to " + mpsStr);
+                if (callback != null) {
+                    callback.onStatusChanged("LE CoC MPS set to " + mpsStr);
+                }
+            } else {
+                Log.w(TAG, "setLeCocMps(" + mps + ") failed, status=" + status);
+                if (callback != null) {
+                    callback.onStatusChanged("Failed to set LE CoC MPS " + mpsStr
+                            + " (status " + status + "), using stack default");
+                }
+            }
+        } catch (IllegalArgumentException | SecurityException | UnsupportedOperationException e) {
+            Log.w(TAG, "setLeCocMps(" + mps + ") failed", e);
+            if (callback != null) {
+                callback.onStatusChanged("Failed to set LE CoC MPS: " + e.getMessage());
+            }
+        } catch (NoSuchMethodError e) {
+            // Running on a framework without the setLeCocMps API.
+            Log.w(TAG, "setLeCocMps API not available on this build", e);
+            if (callback != null) {
+                callback.onStatusChanged("LE CoC MPS API not available, using stack default");
+            }
+        }
     }
     
     /**

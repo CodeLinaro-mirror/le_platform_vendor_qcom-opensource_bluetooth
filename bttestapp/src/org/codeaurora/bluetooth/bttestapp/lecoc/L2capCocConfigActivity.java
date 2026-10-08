@@ -24,7 +24,7 @@ public class L2capCocConfigActivity extends Activity {
     private static final String TAG = "L2capCocConfigActivity";
     
     // UI Components
-    private EditText etBufferSize, etMaxCredits, etHeaderSize, etPsm;
+    private EditText etBufferSize, etMaxCredits, etHeaderSize, etPsm, etLeCocMps;
     private TextView tvValidationRanges, tvCurrentConfig;
     private Button btnSave, btnReset, btnCancel;
     
@@ -51,6 +51,7 @@ public class L2capCocConfigActivity extends Activity {
         etMaxCredits = findViewById(R.id.etMaxCredits);
         etHeaderSize = findViewById(R.id.etHeaderSize);
         etPsm = findViewById(R.id.etPsm);
+        etLeCocMps = findViewById(R.id.etLeCocMps);
         
         // Information displays
         tvValidationRanges = findViewById(R.id.tvValidationRanges);
@@ -78,6 +79,7 @@ public class L2capCocConfigActivity extends Activity {
         etMaxCredits.setText(String.valueOf(config.getMaxCredits()));
         etHeaderSize.setText(String.valueOf(config.getHeaderSize()));
         etPsm.setText(String.valueOf(config.getPsm()));
+        etLeCocMps.setText(String.valueOf(config.getLeCocMps()));
         
         updateCurrentConfigDisplay();
     }
@@ -99,6 +101,7 @@ public class L2capCocConfigActivity extends Activity {
             String maxCreditsStr = etMaxCredits.getText().toString().trim();
             String headerSizeStr = etHeaderSize.getText().toString().trim();
             String psmStr = etPsm.getText().toString().trim();
+            String leCocMpsStr = etLeCocMps.getText().toString().trim();
             
             // Validate input
             if (TextUtils.isEmpty(bufferSizeStr) || TextUtils.isEmpty(maxCreditsStr) ||
@@ -112,6 +115,8 @@ public class L2capCocConfigActivity extends Activity {
             int maxCredits = Integer.parseInt(maxCreditsStr);
             int headerSize = Integer.parseInt(headerSizeStr);
             int psm = Integer.parseInt(psmStr);
+            // Empty MPS means stack default
+            int leCocMps = TextUtils.isEmpty(leCocMpsStr) ? 0 : Integer.parseInt(leCocMpsStr);
             
             // Validate and set each value
             boolean allValid = true;
@@ -135,6 +140,12 @@ public class L2capCocConfigActivity extends Activity {
             if (!config.setPsm(psm)) {
                 allValid = false;
                 errorMsg.append("PSM must be 1-32767\n");
+            }
+            
+            if (!config.setLeCocMps(leCocMps)) {
+                allValid = false;
+                errorMsg.append("LE CoC MPS must be 0 or " + L2capCocConfig.MIN_LE_COC_MPS + "-"
+                        + L2capCocConfig.MAX_LE_COC_MPS + " bytes\n");
             }
             
             if (!allValid) {
