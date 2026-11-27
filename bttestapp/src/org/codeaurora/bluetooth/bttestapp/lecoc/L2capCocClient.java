@@ -83,6 +83,9 @@ public class L2capCocClient extends L2capCocBase {
             Log.d(TAG, "Attempting to connect to device: " + targetDevice.getAddress() + " on PSM: " + psm);
             callback.onStatusChanged("Connecting to " + targetDevice.getAddress() + " (PSM: " + psm + ")...");
             
+            // Apply the configured LE CoC MPS before creating the channel.
+            applyLeCocMps();
+
             // Create insecure L2CAP CoC channel (no authentication/encryption)
             BluetoothSocket socket = targetDevice.createInsecureL2capChannel(psm);
             if (socket == null) {
